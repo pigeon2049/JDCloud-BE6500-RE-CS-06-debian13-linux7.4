@@ -1,0 +1,49 @@
+net: ppe: derive EDMA port from the DSA conduit for the 7.4 forward path
+
+0001 ported the PPE flowtable driver from the 6.18 tree, where
+dsa_user_fill_forward_path() advances ctx->dev to the DSA conduit and
+dev_fill_forward_path() therefore appends a trailing DEV_PATH_ETHERNET
+entry for the EDMA switch device. ppe_ft_pppoe_path() relied on that
+entry to fill topo->port.
+
+In 7.4, dsa_user_fill_forward_path() sets ctx->dev = NULL, so
+dev_fill_forward_path() stops after DEV_PATH_DSA and no ETHERNET entry
+exists. The PPPoE forward path on pppoe-wan is therefore only
+[DEV_PATH_PPPOE, DEV_PATH_DSA], topo->port stays -1, and the first
+PPP_CHANNEL_CONNECT from the restored 0002 emission is rejected:
+
+  net pppoe-wan: PPE PPPoE path incomplete: paths=2 pppoe=1 port=-1 svid=-1 cvid=-1 ...
+  pppoe-wan: PPE PPPoE lifecycle event 0 failed: -22
+
+Every PPPoE flow then stays on the software path.
+
+Resolve the EDMA port directly from dsa_port_to_conduit(dsa.dp) inside
+the DEV_PATH_DSA case (ppe_ft_dsa_resolve() already verified that the
+conduit is an EDMA port), which yields the same port_id the 6.18
+trailing DEV_PATH_ETHERNET entry used to provide.
+diff --git a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+@@ -979,6 +979,22 @@
+ 				ret = dsa_mode;
+ 				goto out_unlock;
+ 			}
++			/* 7.4 DSA ends the stack at DEV_PATH_DSA (ctx->dev = NULL)
++			 * instead of walking into the conduit and appending
++			 * DEV_PATH_ETHERNET. Resolve the EDMA port from the conduit
++			 * directly; ppe_ft_dsa_resolve() already verified it.
++			 */
++			{
++				struct net_device *conduit = dsa_port_to_conduit(dsa.dp);
++				struct edma_port_priv *port_priv = netdev_priv(conduit);
++				int port = port_priv->ppe_port->port_id;
++
++				if (topo->port >= 0 && topo->port != port) {
++					ret = -EOPNOTSUPP;
++					goto out_unlock;
++				}
++				topo->port = port;
++			}
+ 			if (dsa_mode == PPE_FT_DSA_VLAN) {
+ 				ret = ppe_ft_vlan_add(dsa.rx_proto, dsa.vid,
+ 						      &topo->svid, &topo->cvid);
