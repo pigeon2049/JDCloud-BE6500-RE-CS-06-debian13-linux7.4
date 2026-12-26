@@ -1,0 +1,8 @@
+[Match]
+Name=lan1 lan2 lan3
+
+[Network]
+Bridge=br-lan
+
+[Link]
+RequiredForOnline=no

@@ -1,0 +1,9 @@
+[Match]
+Name=switch
+
+[Network]
+LinkLocalAddressing=no
+ConfigureWithoutCarrier=yes
+
+[Link]
+RequiredForOnline=no

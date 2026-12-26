@@ -1,0 +1,18 @@
+# PPPoE WAN peer template - replace user/password before enabling pppoe-wan.service
+plugin rp-pppoe.so
+nic-wan
+ifname pppoe-wan
+user "YOUR_ISP_USERNAME"
+password "YOUR_ISP_PASSWORD"
+noauth
+defaultroute
+replacedefaultroute
+persist
+maxfail 0
+holdoff 5
+lcp-echo-interval 20
+lcp-echo-failure 3
+mtu 1492
+mru 1492
++ipv6
+ipv6cp-use-ipaddr

@@ -1,0 +1,5 @@
+# JDCloud RE-CS-06 Debian 13 rootfs fstab (112 GiB unified root)
+PARTLABEL=rootfs  /     ext4  noatime,errors=remount-ro  0  1
+
+# Uncomment after formatting mmcblk0p23 (openwrt_bak, 2 GiB) with mkswap -L swap /dev/mmcblk0p23:
+# PARTLABEL=openwrt_bak  none  swap  sw,pri=10  0  0

@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+
+# Rotate /boot/extlinux/extlinux.conf when a new mainline .deb kernel is installed.
+# Moves the previously confirmed 'current' kernel to 'previous' (FALLBACK),
+# sets the new kernel as 'current' (DEFAULT), and touches /boot/.boot-pending
+# so kexec-loader automatically falls back if the new kernel fails to boot.
+
+KVER="${1:-}"
+if [[ -z "$KVER" ]]; then
+    echo "Usage: $0 <kernel-version>" >&2
+    exit 2
+fi
+
+VMLINUZ="/boot/vmlinuz-${KVER}"
+DTB="/boot/dtb-${KVER}/qcom/ipq5322-re-cs-06.dtb"
+CONF="/boot/extlinux/extlinux.conf"
+APPEND_LINE="console=ttyMSM0,115200n8 cnss2.bdf_pci1=0x2 root=PARTLABEL=rootfs rootfstype=ext4 rootwait"
+
+[[ -r "$VMLINUZ" ]] || { echo "ERROR: Missing $VMLINUZ" >&2; exit 1; }
+[[ -r "$DTB" ]] || { echo "ERROR: Missing $DTB" >&2; exit 1; }
+
+mkdir -p /boot/extlinux
+
+PREV_LINUX="$VMLINUZ"
+PREV_DTB="$DTB"
+if [[ -r "$CONF" ]]; then
+    cur_l="$(awk '/^[[:space:]]*LABEL[[:space:]]+current/{f=1;next} f&&/^[[:space:]]*LINUX/{print $2;exit}' "$CONF")"
+    cur_d="$(awk '/^[[:space:]]*LABEL[[:space:]]+current/{f=1;next} f&&/^[[:space:]]*FDT/{print $2;exit}' "$CONF")"
+    if [[ -n "$cur_l" && -r "$cur_l" && "$cur_l" != "$VMLINUZ" ]]; then
+        PREV_LINUX="$cur_l"
+        PREV_DTB="${cur_d:-$DTB}"
+    fi
+fi
+
+cat << EOF > "$CONF"
+DEFAULT current
+FALLBACK previous
+
+LABEL current
+    LINUX $VMLINUZ
+    FDT $DTB
+    APPEND $APPEND_LINE
+
+LABEL previous
+    LINUX $PREV_LINUX
+    FDT $PREV_DTB
+    APPEND $APPEND_LINE
+EOF
+
+# Mark boot try; loader promotes .boot-try -> .boot-pending on next boot,
+# and jdcloud-boot-confirm.service clears .boot-pending after SSH/network come up.
+rm -f /boot/.boot-pending /boot/.boot-failed
+touch /boot/.boot-try
+echo "Updated $CONF: current=$VMLINUZ, previous=$PREV_LINUX (pending first-boot trial)"

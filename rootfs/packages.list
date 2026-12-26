@@ -1,0 +1,68 @@
+# Debian 13 (Trixie) ARM64 router package list (no netdata, no desktop bloat)
+
+# Base & systemd
+systemd
+systemd-sysv
+musl
+udev
+dbus
+kmod
+locales
+tzdata
+ca-certificates
+curl
+gnupg
+openssh-server
+sudo
+nano
+vim-tiny
+htop
+zstd
+gdisk
+e2fsprogs
+dosfstools
+parted
+u-boot-tools
+kexec-tools
+
+# Networking & routing
+iproute2
+iputils-ping
+nftables
+ppp
+pppoe
+dnsmasq
+ethtool
+tcpdump
+iperf3
+mtr-tiny
+bind9-dnsutils
+wireguard-tools
+conntrack
+
+# Wi-Fi (drivers & tools retained; hostapd disabled by default)
+iw
+rfkill
+wireless-regdb
+hostapd
+
+# Services & system tuning
+nginx-light
+systemd-zram-generator
+chrony
+
+# Standard Debian server & CLI utilities
+bash-completion
+less
+procps
+psmisc
+lsof
+pciutils
+usbutils
+rsync
+jq
+tmux
+file
+logrotate
+netcat-openbsd
+debian-archive-keyring

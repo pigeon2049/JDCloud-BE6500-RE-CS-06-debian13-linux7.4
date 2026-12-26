@@ -1,0 +1,8 @@
+[Unit]
+Description=Force chrony NTP burst and makestep sync
+After=chrony.service network-online.target
+Wants=chrony.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'chronyc burst 4/4 >/dev/null 2>&1 || true; sleep 2; chronyc makestep >/dev/null 2>&1 || true'

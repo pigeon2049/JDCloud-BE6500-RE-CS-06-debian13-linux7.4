@@ -1,0 +1,5 @@
+# Prevent apt from pulling incompatible generic Debian arm64 kernels.
+# Local custom linux-image-jdcloud-re-cs-06_*.deb packages remain installable.
+Package: linux-image-* linux-headers-*
+Pin: release o=Debian
+Pin-Priority: -1

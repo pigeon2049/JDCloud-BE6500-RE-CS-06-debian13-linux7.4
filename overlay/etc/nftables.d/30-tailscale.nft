@@ -1,0 +1,19 @@
+table inet jdcloud {
+	chain input {
+		iifname "tailscale0" accept
+		udp dport { 41641, 40000 } accept
+	}
+
+	chain forward {
+		iifname "tailscale0" oifname "br-lan" accept
+		iifname "br-lan" oifname "tailscale0" accept
+		iifname "tailscale0" oifname "pppoe-wan" accept
+		iifname "tailscale0" oifname "wan" accept
+	}
+
+	chain postrouting {
+		meta nfproto ipv4 oifname "br-lan" iifname "tailscale0" masquerade
+		meta nfproto ipv4 oifname "pppoe-wan" iifname "tailscale0" masquerade
+		meta nfproto ipv6 oifname "pppoe-wan" iifname "tailscale0" masquerade
+	}
+}

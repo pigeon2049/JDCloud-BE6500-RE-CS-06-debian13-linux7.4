@@ -1,0 +1,11 @@
+[Unit]
+Description=Confirm successful Debian mainline kernel boot for kexec-loader
+After=network-online.target ssh.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/rm -f /boot/.boot-pending
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Match]
+Name=pppoe-wan
+
+[Network]
+KeepConfiguration=yes
+IPv6AcceptRA=yes
+DHCP=ipv6
+
+[DHCPv6]
+WithoutRA=solicit
+UseDNS=no
+
+[Link]
+RequiredForOnline=no

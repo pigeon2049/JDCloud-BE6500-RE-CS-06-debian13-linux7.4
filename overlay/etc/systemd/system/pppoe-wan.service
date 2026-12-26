@@ -1,0 +1,13 @@
+[Unit]
+Description=PPPoE WAN connection (pppoe-wan)
+After=systemd-networkd.service
+Wants=systemd-networkd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/pppd call isp-pppoe nodetach
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,119 @@
+#!/bin/sh
+# Minimal initramfs /init for JDCloud RE-CS-06 kexec FIT loader.
+# Reads /boot/extlinux/extlinux.conf on PARTNAME=rootfs (mmcblk0p26)
+# and uses a 2-state boot-attempt machine (.boot-try -> .boot-pending)
+# so failed boots automatically roll back to FALLBACK on next reboot.
+
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PATH
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+rescue_shell() {
+    echo "[kexec-loader] ERROR: $1"
+    echo "[kexec-loader] Dropping to rescue shell on ttyMSM0..."
+    exec /bin/sh
+}
+
+find_rootfs_dev() {
+    for u in /sys/class/block/mmcblk0p*/uevent; do
+        [ -r "$u" ] || continue
+        if grep -qx 'PARTNAME=rootfs' "$u" 2>/dev/null; then
+            dev="/dev/$(basename "$(dirname "$u")")"
+            if [ -b "$dev" ]; then
+                echo "$dev"
+                return 0
+            fi
+        fi
+    done
+    if [ -b /dev/mmcblk0p26 ]; then
+        echo /dev/mmcblk0p26
+        return 0
+    fi
+    return 1
+}
+
+echo "[kexec-loader] Waiting for rootfs (PARTNAME=rootfs)..."
+ROOT_DEV=""
+i=0
+while [ "$i" -lt 100 ]; do
+    ROOT_DEV="$(find_rootfs_dev || true)"
+    [ -n "$ROOT_DEV" ] && break
+    i=$((i + 1))
+    usleep 100000 2>/dev/null || sleep 1
+done
+
+[ -n "$ROOT_DEV" ] || rescue_shell "Root partition not found"
+
+mkdir -p /mnt
+mount -t ext4 -o rw "$ROOT_DEV" /mnt || rescue_shell "Failed to mount $ROOT_DEV"
+
+CONF="/mnt/boot/extlinux/extlinux.conf"
+[ -r "$CONF" ] || rescue_shell "Missing $CONF"
+
+DEFAULT_LABEL="$(awk '/^[[:space:]]*DEFAULT[[:space:]]+/{print $2; exit}' "$CONF")"
+FALLBACK_LABEL="$(awk '/^[[:space:]]*FALLBACK[[:space:]]+/{print $2; exit}' "$CONF")"
+TARGET_LABEL="$DEFAULT_LABEL"
+
+# 2-state boot confirmation:
+#   .boot-try     -> first attempt of new DEFAULT; promote to .boot-pending
+#   .boot-pending -> previous attempt crashed before systemd confirmed; boot FALLBACK
+if [ -f /mnt/boot/.boot-pending ] && [ -n "$FALLBACK_LABEL" ]; then
+    echo "[kexec-loader] Previous boot of '$DEFAULT_LABEL' did not confirm; falling back to '$FALLBACK_LABEL'!"
+    mv -f /mnt/boot/.boot-pending /mnt/boot/.boot-failed
+    sync
+    TARGET_LABEL="$FALLBACK_LABEL"
+elif [ -f /mnt/boot/.boot-try ]; then
+    echo "[kexec-loader] Attempting new kernel '$DEFAULT_LABEL' (.boot-try -> .boot-pending)..."
+    mv -f /mnt/boot/.boot-try /mnt/boot/.boot-pending
+    sync
+fi
+
+parse_label() {
+    awk -v lbl="$1" '
+        /^[[:space:]]*LABEL[[:space:]]+/ { in_lbl = ($2 == lbl); next }
+        in_lbl && /^[[:space:]]*LINUX[[:space:]]+/  { print "LINUX=" $2 }
+        in_lbl && /^[[:space:]]*FDT[[:space:]]+/    { print "FDT=" $2 }
+        in_lbl && /^[[:space:]]*INITRD[[:space:]]+/ { print "INITRD=" $2 }
+        in_lbl && /^[[:space:]]*APPEND[[:space:]]+/ {
+            sub(/^[[:space:]]*APPEND[[:space:]]+/, "")
+            print "APPEND=" $0
+        }
+    ' "$CONF"
+}
+
+LINUX=""; FDT=""; INITRD=""; APPEND=""
+eval "$(parse_label "$TARGET_LABEL" | sed "s/'/'\\\\''/g; s/=/='/; s/$/'/")"
+
+if [ -z "$LINUX" ] && [ -n "$FALLBACK_LABEL" ] && [ "$TARGET_LABEL" != "$FALLBACK_LABEL" ]; then
+    echo "[kexec-loader] Label '$TARGET_LABEL' incomplete, trying '$FALLBACK_LABEL'..."
+    eval "$(parse_label "$FALLBACK_LABEL" | sed "s/'/'\\\\''/g; s/=/='/; s/$/'/")"
+fi
+
+KERNEL_PATH="/mnt${LINUX}"
+DTB_PATH="/mnt${FDT}"
+[ -r "$KERNEL_PATH" ] || rescue_shell "Kernel not found: $KERNEL_PATH"
+[ -r "$DTB_PATH" ] || rescue_shell "DTB not found: $DTB_PATH"
+
+set -- -l "$KERNEL_PATH" --dtb="$DTB_PATH"
+if [ -n "$INITRD" ] && [ -r "/mnt${INITRD}" ]; then
+    set -- "$@" --initrd="/mnt${INITRD}"
+fi
+if [ -n "$APPEND" ]; then
+    set -- "$@" --command-line="$APPEND"
+fi
+
+echo "[kexec-loader] Loading $LINUX ($TARGET_LABEL)..."
+if ! kexec "$@"; then
+    echo "[kexec-loader] Classic kexec -l failed; trying kexec_file_load (-s)..."
+    kexec -s -l "$KERNEL_PATH" --command-line="$APPEND" || rescue_shell "kexec -l failed"
+fi
+
+mount -o remount,ro /mnt 2>/dev/null || true
+umount /mnt || true
+
+echo "[kexec-loader] Executing kexec -e..."
+kexec -e
+rescue_shell "kexec -e returned unexpectedly"

@@ -1,0 +1,15 @@
+[Match]
+Name=br-lan
+
+[Network]
+Address=192.168.173.1/24
+ConfigureWithoutCarrier=yes
+IPv6SendRA=yes
+DHCPPrefixDelegation=yes
+
+[IPv6SendRA]
+EmitDNS=yes
+DNS=_link_local
+
+[Link]
+RequiredForOnline=no

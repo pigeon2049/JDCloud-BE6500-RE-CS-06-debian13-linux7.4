@@ -1,0 +1,10 @@
+# Hardware/software flow offloading for fast-path forwarding.
+# Note: `flags offload;` requests Qualcomm PPE HW offload; remove `flags offload;`
+# to fall back to software flowtable if PPPoE encapsulation requires it.
+table inet jdcloud {
+	flowtable f {
+		hook ingress priority filter
+		devices = { lan1, lan2, lan3, wan }
+		flags offload
+	}
+}

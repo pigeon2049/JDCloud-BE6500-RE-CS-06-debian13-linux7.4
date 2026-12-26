@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+KVER="${1:-}"
+[ -n "$KVER" ] || exit 0
+if [ -x /usr/local/sbin/jdcloud-update-extlinux ] && [ -r "/boot/vmlinuz-${KVER}" ]; then
+    /usr/local/sbin/jdcloud-update-extlinux "$KVER"
+fi

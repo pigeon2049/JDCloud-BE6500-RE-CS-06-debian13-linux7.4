@@ -1,0 +1,45 @@
+table inet jdcloud {
+	chain input {
+		type filter hook input priority filter; policy drop;
+
+		iifname "lo" accept
+		ct state established,related accept
+		ct state invalid drop
+
+		# Explicit LAN SSH anti-lockout & LAN traffic allow
+		ip saddr 192.168.173.0/24 tcp dport 22 accept
+		iifname { "br-lan", "lan1", "lan2", "lan3" } accept
+
+		# Allow essential ICMP / ICMPv6
+		ip protocol icmp accept
+		ip6 nexthdr ipv6-icmp accept
+
+		# Allow DHCPv6-PD from WAN
+		iifname "pppoe-wan" udp dport 546 accept
+
+		# Allow Tailscale direct & Peer Relay UDP ports on WAN
+		iifname { "wan", "pppoe-wan" } udp dport { 41641, 40000 } accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+
+		# Flowtable fast-path for established IPv4 & IPv6 TCP/UDP flows
+		meta l4proto { tcp, udp } ct state established,related flow add @f
+
+		ct state established,related accept
+		ct state invalid drop
+
+		# TCP MSS clamping for PPPoE MTU 1492
+		oifname "pppoe-wan" tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu
+
+		iifname "br-lan" oifname "pppoe-wan" accept
+		iifname "br-lan" oifname "br-lan" accept
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+
+		oifname "pppoe-wan" ip saddr 192.168.173.0/24 masquerade
+	}
+}

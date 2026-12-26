@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic chrony time synchronization
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

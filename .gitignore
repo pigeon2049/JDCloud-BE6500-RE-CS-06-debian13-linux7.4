@@ -1,0 +1,10 @@
+/build/
+/out/
+/staging/
+/kernel/patches/
+/kernel/dts/
+*.itb
+*.deb
+*.tar.gz
+*.tar.zst
+*.ext4
