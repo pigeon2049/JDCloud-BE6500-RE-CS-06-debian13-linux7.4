@@ -113,6 +113,9 @@ echo "[5/6] Refreshing APT and upgrading packages inside rootfs..."
 chroot "$ROOTFS_DIR" apt-get update
 chroot "$ROOTFS_DIR" env DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
 chroot "$ROOTFS_DIR" env DEBIAN_FRONTEND=noninteractive apt-get -y dist-upgrade
+# cron recommends a default MTA (exim4) + mailx; remove them to keep the router minimal
+chroot "$ROOTFS_DIR" env DEBIAN_FRONTEND=noninteractive apt-get purge -y exim4-base exim4-config exim4-daemon-light bsd-mailx || true
+chroot "$ROOTFS_DIR" apt-get -y autoremove || true
 chroot "$ROOTFS_DIR" apt-get clean
 if [[ -f "$ROOTFS_DIR/tmp/kernel.deb" ]]; then
     chroot "$ROOTFS_DIR" dpkg -i /tmp/kernel.deb
@@ -126,6 +129,7 @@ chroot "$ROOTFS_DIR" systemctl enable \
     systemd-networkd.service \
     ssh.service \
     nftables.service \
+    cron.service \
     dnsmasq.service \
     chrony.service \
     chrony-sync.timer \

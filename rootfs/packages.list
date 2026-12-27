@@ -3,6 +3,7 @@
 # Base & systemd
 systemd
 systemd-sysv
+cron
 musl
 udev
 dbus
