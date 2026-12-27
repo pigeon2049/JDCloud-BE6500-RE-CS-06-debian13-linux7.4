@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically check for IPv6 PD prefix changes
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=jdcloud-ipv6-pd-watch.service
+
+[Install]
+WantedBy=timers.target

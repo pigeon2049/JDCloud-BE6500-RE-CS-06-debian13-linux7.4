@@ -1,0 +1,12 @@
+[Unit]
+Description=Deprecate stale IPv6 PD prefixes in LAN Router Advertisements
+After=systemd-networkd.service network-online.target
+Wants=systemd-networkd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/perl /usr/local/bin/jdcloud-ipv6-pd-deprecate.pl
+TimeoutStartSec=10
+
+[Install]
+WantedBy=multi-user.target
