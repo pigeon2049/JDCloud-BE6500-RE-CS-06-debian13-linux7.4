@@ -1,0 +1,12 @@
+[Unit]
+Description=PPPoE status LEDs (green=up, red=down/failed)
+After=systemd-udevd.service
+Before=pppoe-wan.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/jdcloud-led-pppoe.sh auto
+
+[Install]
+WantedBy=multi-user.target

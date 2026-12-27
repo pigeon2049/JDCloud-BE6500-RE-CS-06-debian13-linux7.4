@@ -1,0 +1,3 @@
+#!/bin/sh
+# PPPoE disconnected/failed: turn status LED red
+/usr/local/bin/jdcloud-led-pppoe.sh red

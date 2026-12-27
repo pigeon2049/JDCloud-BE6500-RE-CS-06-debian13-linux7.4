@@ -79,7 +79,8 @@ find "$ROOTFS_DIR/etc/systemd" "$ROOTFS_DIR/etc/nftables.d" "$ROOTFS_DIR/etc/dns
      "$ROOTFS_DIR/etc/sysctl.d" "$ROOTFS_DIR/etc/udev/rules.d" "$ROOTFS_DIR/etc/apt" \
      "$ROOTFS_DIR/etc/honk" "$ROOTFS_DIR/etc/nginx" "$ROOTFS_DIR/etc/ssh/sshd_config.d" \
      -type f -exec chmod 0644 {} + 2>/dev/null || true
-chmod 0755 "$ROOTFS_DIR" "$ROOTFS_DIR/etc" "$ROOTFS_DIR/etc/ssh" "$ROOTFS_DIR/etc/ppp" "$ROOTFS_DIR/etc/ppp/peers" "$ROOTFS_DIR/etc/modules-load.d" "$ROOTFS_DIR/usr" "$ROOTFS_DIR/usr/local" "$ROOTFS_DIR/usr/local/sbin" 2>/dev/null || true
+chmod 0755 "$ROOTFS_DIR" "$ROOTFS_DIR/etc" "$ROOTFS_DIR/etc/ssh" "$ROOTFS_DIR/etc/ppp" "$ROOTFS_DIR/etc/ppp/peers" "$ROOTFS_DIR/etc/modules-load.d" "$ROOTFS_DIR/usr" "$ROOTFS_DIR/usr/local" "$ROOTFS_DIR/usr/local/sbin" "$ROOTFS_DIR/usr/local/bin" 2>/dev/null || true
+chmod 0755 "$ROOTFS_DIR/usr/local/bin/jdcloud-rps.sh" "$ROOTFS_DIR/usr/local/bin/jdcloud-led-pppoe.sh" "$ROOTFS_DIR/etc/ppp/ip-up.d/99-led" "$ROOTFS_DIR/etc/ppp/ip-down.d/99-led" 2>/dev/null || true
 chmod 0644 "$ROOTFS_DIR/etc/nftables.conf" "$ROOTFS_DIR/etc/fstab" "$ROOTFS_DIR/etc/hosts" "$ROOTFS_DIR/etc/resolv.conf" "$ROOTFS_DIR/etc/ld-musl-aarch64.path" 2>/dev/null || true
 chmod 0600 "$ROOTFS_DIR/etc/ppp/peers/isp-pppoe" 2>/dev/null || true
 chmod 0700 "$ROOTFS_DIR/root" 2>/dev/null || true
@@ -130,6 +131,7 @@ chroot "$ROOTFS_DIR" systemctl enable \
     chrony-sync.timer \
     cpufreq-performance.service \
     jdcloud-boot-confirm.service \
+    jdcloud-led-pppoe.service \
     ssh-keygen-firstboot.service || true
 
 # Enable optional router services only if their binaries are staged

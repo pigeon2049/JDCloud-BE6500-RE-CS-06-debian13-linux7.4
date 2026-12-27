@@ -1,0 +1,3 @@
+#!/bin/sh
+# PPPoE connected: turn status LED green
+/usr/local/bin/jdcloud-led-pppoe.sh green
