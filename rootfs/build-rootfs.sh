@@ -106,6 +106,13 @@ if ! chroot "$ROOTFS_DIR" /usr/bin/true; then
     echo "ERROR: Cannot chroot into $ARCH rootfs (check qemu-aarch64 binfmt / usr-merge /lib symlink)." >&2
     exit 1
 fi
+# Refresh APT metadata and upgrade all packages so a freshly flashed system
+# needs no immediate apt-get update/upgrade.
+echo "[5/6] Refreshing APT and upgrading packages inside rootfs..."
+chroot "$ROOTFS_DIR" apt-get update
+chroot "$ROOTFS_DIR" env DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
+chroot "$ROOTFS_DIR" env DEBIAN_FRONTEND=noninteractive apt-get -y dist-upgrade
+chroot "$ROOTFS_DIR" apt-get clean
 if [[ -f "$ROOTFS_DIR/tmp/kernel.deb" ]]; then
     chroot "$ROOTFS_DIR" dpkg -i /tmp/kernel.deb
     KVER_DEB="$(find "$ROOTFS_DIR/lib/modules" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n1 || true)"
