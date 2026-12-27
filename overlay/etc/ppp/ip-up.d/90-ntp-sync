@@ -1,0 +1,4 @@
+#!/bin/sh
+# PPPoE IPv4 is up: request an immediate chrony burst/makestep.
+/usr/bin/systemctl start --no-block chrony-sync.service >/dev/null 2>&1 || true
+exit 0

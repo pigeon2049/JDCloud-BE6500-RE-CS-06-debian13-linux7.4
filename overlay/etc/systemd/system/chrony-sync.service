@@ -5,4 +5,5 @@ Wants=chrony.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'chronyc burst 4/4 >/dev/null 2>&1 || true; sleep 2; chronyc makestep >/dev/null 2>&1 || true'
+ExecStart=/usr/local/bin/jdcloud-ntp-sync.sh
+TimeoutStartSec=60
