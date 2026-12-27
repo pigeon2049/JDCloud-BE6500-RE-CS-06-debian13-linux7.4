@@ -1,0 +1,13 @@
+[Unit]
+Description=Immediately deprecate stale IPv6 PD prefixes on br-lan address changes
+After=systemd-networkd.service network-online.target
+Wants=systemd-networkd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/jdcloud-ipv6-pd-watch-loop.sh
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
