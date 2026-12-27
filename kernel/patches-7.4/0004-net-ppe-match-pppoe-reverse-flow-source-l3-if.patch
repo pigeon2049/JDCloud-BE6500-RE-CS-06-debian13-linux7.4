@@ -1,0 +1,68 @@
+net: ppe: match the PPPoE session L3 interface in reverse flow source checks
+
+The nft flowtable offload rule for the WAN-to-LAN direction of a PPPoE
+flow is built from the inner tuple without a PPPoE dissector key, while
+the forward-path lookup resolves its ingress ifindex to the WAN QCA4B
+VP.  The hardware terminates the session through the PPPoE session table
+and assigns the session's L3 interface (3), but the driver pinned the
+reverse flow to the VP's own L3 interface (vp_l3_if(67) = 22).  Every
+downstream packet therefore failed the flow source interface check
+(cpu code 89) and was punted to the CPU, and the EDMA receive path
+delivered it to the egress VP instead of it being forwarded in hardware.
+The flow looked offloaded in conntrack and in the flow table while all
+downlink traffic bounced through one CPU.
+
+For a plain flow whose ingress is a VP with an active, hardware
+programmed PPPoE session on that VP and physical port, hold a session
+reference and use the session L3 interface for the flow source check,
+as the tagged PPPoE ingress branch already does.  Tagged PPPoE keeps
+the existing rejection path.
+
+diff --git a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+@@ -4107,6 +4107,44 @@
+ 			ft->pppoe[session_index].ref.refcnt++;
+ 			flow->ingress_pppoe = session_index;
+ 			src_l3_if = ppe_ft_pppoe_hw_l3_if(ft, session_index);
++		} else if (flow->ivp >= 0 && flow->vlan < 0) {
++			/* The reverse rule of a PPPoE flow arrives without a PPPoE
++			 * dissector key: the session table terminates the session on
++			 * the WAN VP, so the hardware selects the session L3 interface
++			 * instead of the VP own one. Match that in the flow source
++			 * check, otherwise every reply packet is punted to the CPU
++			 * with "L3 flow source interface check failed".
++			 */
++			int physical = ppe_vp_physical_port(ft->ppe_dev, flow->ivp);
++			int session_index = -1;
++
++			for (i = 0; i < PPE_FT_PPPOE_SESSIONS; i++) {
++				struct ppe_ft_pppoe *session = &ft->pppoe[i];
++
++				if (!session->connected || session->poisoned ||
++				    !session->hw_active ||
++				    session->vp != flow->ivp ||
++				    session->port != physical)
++					continue;
++				if (session_index >= 0) {
++					ret = -EOPNOTSUPP;
++					goto err_vlan;
++				}
++				session_index = i;
++			}
++			if (session_index >= 0) {
++				ret = ppe_ft_pppoe_activate(ft, session_index,
++							    flow->ivp);
++				if (ret)
++					goto err_vlan;
++				if (flow->vlan != ft->pppoe[session_index].vlan) {
++					ret = -EEXIST;
++					goto err_vlan;
++				}
++				ft->pppoe[session_index].ref.refcnt++;
++				flow->ingress_pppoe = session_index;
++				src_l3_if = ppe_ft_pppoe_hw_l3_if(ft, session_index);
++			}
+ 		}
+ 		if (src_l3_if < 0 || src_l3_if >= PPE_IN_L3_IF_TBL_ENTRIES) {
+ 			ret = -EOPNOTSUPP;
