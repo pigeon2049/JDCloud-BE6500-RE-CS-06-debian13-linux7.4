@@ -114,6 +114,7 @@ make O="$KBUILD_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- defconfig
 FRAGMENTS=("$SCRIPT_DIR/config-mainline-router.fragment")
 [[ "${ENABLE_CONTAINERS:-1}" == "1" ]] && FRAGMENTS+=("$SCRIPT_DIR/config-containers.fragment")
 [[ "${ENABLE_USB_STORAGE:-1}" == "1" ]] && FRAGMENTS+=("$SCRIPT_DIR/config-storage-usb.fragment")
+FRAGMENTS+=("$SCRIPT_DIR/config-observability-performance.fragment" "$SCRIPT_DIR/config-router-complete.fragment")
 ./scripts/kconfig/merge_config.sh -m -O "$KBUILD_DIR" "$KBUILD_DIR/.config" "${FRAGMENTS[@]}"
 make O="$KBUILD_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 

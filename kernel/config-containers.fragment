@@ -7,7 +7,6 @@ CONFIG_OVERLAY_FS=m
 # Container networking & iptables-nft compatibility
 CONFIG_VETH=m
 CONFIG_BRIDGE_NETFILTER=m
-CONFIG_NF_TABLES_COMPAT=y
 CONFIG_NETFILTER_XTABLES=m
 CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=m
 CONFIG_NETFILTER_XT_MATCH_CONNTRACK=m
@@ -34,7 +33,8 @@ CONFIG_CGROUP_DEVICE=y
 CONFIG_POSIX_MQUEUE=y
 CONFIG_KEYS=y
 
-# Optional KVM (gracefully skipped by kernel if Qualcomm TZ boots in EL1)
+# Virtualization support for vhost/vsock/vfio; KVM is left disabled to stay
+# within the 7168 KiB FIT limit (and the router firmware may boot at EL1).
 CONFIG_VIRTUALIZATION=y
-CONFIG_KVM=y
+# CONFIG_KVM is not set
 CONFIG_VHOST_NET=m

@@ -1,5 +1,7 @@
-# Full Debian 13 (Trixie) + Router kernel config fragment for mainline Linux (6.18+)
-# Lives in 117 GiB /boot/ via kexec-loader (no 7 MiB FIT size constraint).
+# Full Debian 13 (Trixie) + Router kernel config fragment for mainline Linux (7.4)
+# Base router fragment; merged together with the container/storage/performance/
+# complete fragments.  Boot-critical code stays =y; optional drivers are =m so
+# the LZMA FIT fits the 7168 KiB p21 slot (7.4.0+ FIT is packed separately).
 
 # Core Debian / systemd
 CONFIG_64BIT=y
@@ -133,7 +135,6 @@ CONFIG_NFT_REJECT=m
 CONFIG_NFT_REJECT_INET=m
 CONFIG_NETFILTER_NETLINK_QUEUE=m
 CONFIG_NFT_QUEUE=m
-CONFIG_PPP=m
 CONFIG_PPPOE=m
 CONFIG_TCP_CONG_ADVANCED=y
 CONFIG_TCP_CONG_BBR=m

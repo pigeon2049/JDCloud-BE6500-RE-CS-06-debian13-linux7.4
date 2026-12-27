@@ -6,7 +6,7 @@
 
 	images {
 		kernel-1 {
-			description = "ARM64 Linux-6.18.67 (JDCloud RE-CS-06)";
+			description = "ARM64 Linux-7.4 (JDCloud RE-CS-06)";
 			data = /incbin/("@IMAGE_LZMA@");
 			type = "kernel";
 			arch = "arm64";
